@@ -1,0 +1,75 @@
+//Matrix
+#include <stdlib.h>
+#include <mpi.h>
+#include <iostream>
+#include <random>
+using namespace std;
+
+int GenInt(int a, int b)
+{
+	random_device rd;
+	mt19937 gen(rd());
+	uniform_int_distribution<int> dis(a, b);
+	return dis(gen);
+}
+
+int main(int argc,char **argv)
+{
+int rank, size, rc;
+int tag=1;
+int m = 4;
+
+MPI_Comm comm;
+MPI_Status status;
+rc=MPI_Init(&argc, &argv);
+comm=MPI_COMM_WORLD;
+rc=MPI_Comm_size(comm, &size);
+rc=MPI_Comm_rank(comm, &rank);
+
+int kol = m/size;
+
+int A[kol][m];
+
+cout <<"size = "<< size << endl;
+
+if (rank == 0) 
+{	
+	int Matrix[m][m];
+	for (int i = 0; i < m; i++)
+	{
+		for (int j = 0; j < m; j++)
+		{
+			Matrix[i][j] = GenInt(-10,10);
+		}
+	}
+
+	rc=MPI_Send(&Matrix, kol, MPI_INT, rank + 1, tag, comm);
+	
+	cout << "Process 0 send Matrix:\n";
+	for (int i = 0; i < m; i++)
+	{
+		for (int j = 0; j < m; j++)
+		{
+			cout << Matrix[i][j] << " ";
+		}
+		cout << "\n";
+	}
+}
+else 
+{	
+	rc=MPI_Recv(&A,rank*kol,MPI_INT, 0, tag, comm, &status);
+
+	cout << "Process " << rank << " recv part Matrix:\n";
+	for (int i = 0; i < m; i++)
+	{
+		for (int j = 0; j < kol; j++)
+		{
+			cout << A[i][j] << " ";
+		}
+		cout << "\n";
+	}
+}
+
+rc=MPI_Finalize();
+return 0; 
+}

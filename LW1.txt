@@ -1,0 +1,59 @@
+//Task_2
+#include <stdlib.h>
+#include <mpi.h>
+#include <iostream>
+#include <random>
+using namespace std;
+
+int main(int argc,char **argv)
+{
+int rank, size, rc;
+int tag=1, m = 5;
+
+MPI_Comm comm;
+MPI_Status status;
+rc=MPI_Init(&argc, &argv);
+comm=MPI_COMM_WORLD;
+rc=MPI_Comm_size(comm, &size);
+rc=MPI_Comm_rank(comm, &rank);
+
+int n = m*(size-1);
+float X[n];
+float Y[m];
+
+cout <<"size = "<< size << endl;
+
+if (rank==0) 
+{	
+	random_device rd;
+	mt19937 gen(rd());
+	uniform_real_distribution<float> dis(0.0f, 1.0f);
+
+	for(int k=0; k<n; k++)
+ 	{ 
+		X[k]=dis(gen);
+	} 
+
+	for (int k = 1; k<size; k++)
+	{
+		rc=MPI_Send(&X[(k-1)*m], m, MPI_FLOAT, k, tag, comm);
+	}
+
+	cout <<"Process "<< 0 <<" Send x = ";
+	for(int k=0; k<n; k++) cout << X[k] <<" ";
+	cout << endl;
+
+}
+
+if (rank!=0)
+{
+	rc=MPI_Recv(&Y[0],m,MPI_FLOAT, 0, tag, comm, &status);
+
+	cout <<"process "<< rank <<" Recv Y = ";
+	for(int k=0; k<m; k++) cout << Y[k] <<" ";
+	cout << endl;
+}
+
+rc=MPI_Finalize();
+return 0; 
+}
